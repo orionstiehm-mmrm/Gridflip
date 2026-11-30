@@ -113,6 +113,49 @@ class Board(Grid):
         # Flips a spot by minus one to a bool (0 - 1 = -1 = true) (1 - 1 = 0 = false)
         self.grid[column][row] = bool(self.grid[column][row] - 1)
 
+    def place_card(self, card: Grid, row: int, col: int) -> bool:
+        """
+        Method to flip main grids logic if cards index in bounds.
+
+        Parameters
+        ----------
+        card : Grid
+            The smaller grid list of trues/falses
+        row : int
+            The boards row of the grid.
+        col : int
+            the boards column of the grid.
+
+        Returns
+        -------
+        bool
+            Returns false if you can't put the card in that location.
+            Returns true if you can put the card in that location.
+        """
+        # compares the main grid and card to ensure valid placement.
+        if row + card.grid_y > self.grid_y or col + card.grid_x > self.grid_x:
+            return False
+        # Loop that checks each col/row and updates logic.
+        for card_row, line in enumerate(card.grid):
+            for card_col, cell in enumerate(line): # Inner for loop.
+                if cell:
+                    board_row = row + card_row
+                    board_col = col + card_col
+                    # Main logic that actually flips the values.
+                    self.grid[board_row][board_col] = not self.grid[board_row][board_col]
+        return True
+
+    def is_solved(self) -> bool:
+        """
+        A simple check to see if grid is solved (all shaded)
+
+        Returns
+        -------
+        bool
+            Returns true or false based on shaded amount.
+        """
+        return self.total_true() == self.grid_x * self.grid_y
+
 
 def print_hand(hand: list[Grid]) -> None:
     """
@@ -149,7 +192,42 @@ def print_hand(hand: list[Grid]) -> None:
             print("   ", end = "")
         print("")
 
+def input_move(text: str, hand_size: int) -> tuple[int, int, int] | None:
+    """
+    A simple player input function that has input of "3ee" so you can put
+    the cards into a specifc spot on the grid. Use with place_card.
+    index [0] is the card number
+    index [1] is the col letter
+    index [2] is the row letter
 
+    Parameters
+    ----------
+    text : str
+        player input of where they want the card to go on the main grid.
+    hand_size : int
+        the size of the hand you are playing.
+
+    Returns
+    -------
+    tuple[int, int, int] | None
+        Returns the values that will be put into place_card function.
+    """
+    text = text.strip().lower() # trims up player input to handle correctly.
+    letters = "abcdefghijklmnopqrstuvwxyz" # all the silly little letters
+    if len(text) != 3: # checking to make sure its proper input
+        return None
+    if not text[0].isdigit(): # checking to make sure the first index is a dig
+        return None
+
+    card_index = int(text[0]) - 1 # converts text to a int at that index - 1
+    if card_index < 0 or card_index >= hand_size: # checks if outside of bounds
+        return None
+    if text[1] not in letters or text[2] not in letters: # checks if the col/rows are valid
+        return None
+
+    col = letters.index(text[1]) # setting col = input
+    row = letters.index(text[2]) # setting row = input
+    return card_index, row, col  # returning to the function place_card
 
 if __name__ == "__main__":
     grid_1: Grid = Grid()
