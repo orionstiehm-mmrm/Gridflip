@@ -28,10 +28,7 @@ class Grid:
         for i in range(0, self.grid_x): # Pritns the top set of letters
             print(f" {letters[i]} ", end = "")
         for i in range(0, self.grid_x): # Prints the rest of the grid
-            if i + 1 < 10:
-                print(f"\n{i + 1} ", end="")
-            else:
-                print(f"\n{i + 1}", end="")
+            print(f"\n{letters[i]} ", end="")
             for e in range(0, self.grid_x):
                 # Prints green if its filled in
                 if self.grid[i][e] is True:
@@ -133,16 +130,20 @@ class Board(Grid):
             Returns true if you can put the card in that location.
         """
         # compares the main grid and card to ensure valid placement.
-        if row + card.grid_y > self.grid_y or col + card.grid_x > self.grid_x:
-            return False
+        # if row + card.grid_y > self.grid_y or col + card.grid_x > self.grid_x:
+        #     return False
         # Loop that checks each col/row and updates logic.
         for card_row, line in enumerate(card.grid):
             for card_col, cell in enumerate(line): # Inner for loop.
                 if cell:
-                    board_row = row + card_row
-                    board_col = col + card_col
-                    # Main logic that actually flips the values.
-                    self.grid[board_row][board_col] = not self.grid[board_row][board_col]
+                    try: # In case it is + off the grid
+                        board_row = row + card_row
+                        board_col = col + card_col
+                        if board_row >= 0 and board_col >= 0: # Checks if it is - off the grid
+                        # Main logic that actually flips the values.
+                            self.grid[board_row][board_col] = not self.grid[board_row][board_col]
+                    except IndexError:
+                        pass
         return True
 
     def is_solved(self) -> bool:
@@ -178,10 +179,7 @@ def print_hand(hand: list[Grid]) -> None:
                 for i in range(0, grid.grid_x): # From left to right
                     print(f" {letters[i]} ", end = "")
             elif print_line <= grid.grid_y:
-                if print_line < 10:
-                    print(f"{print_line} ", end="")
-                else:
-                    print(f"{print_line}", end="")
+                print(f"{letters[print_line]} ", end="")
                 for e in range(0, grid.grid_x): # From left to right
                     if grid.grid[print_line - 1][e] is True:
                         print("\x1b[5;30;42m X \x1b[0m", end="") # Prints green if filled
@@ -212,8 +210,12 @@ def input_move(text: str, hand_size: int) -> tuple[int, int, int] | None:
     tuple[int, int, int] | None
         Returns the values that will be put into place_card function.
     """
+    down_left: bool = False
     text = text.strip().lower() # trims up player input to handle correctly.
     letters = "abcdefghijklmnopqrstuvwxyz" # all the silly little letters
+    if text[0] == "-": # If it starts with a "-" it will be from the bottom right
+        text = text[1::]
+        down_left = True
     if len(text) != 3: # checking to make sure its proper input
         return None
     if not text[0].isdigit(): # checking to make sure the first index is a dig
@@ -224,9 +226,11 @@ def input_move(text: str, hand_size: int) -> tuple[int, int, int] | None:
         return None
     if text[1] not in letters or text[2] not in letters: # checks if the col/rows are valid
         return None
-
-    col = letters.index(text[1]) # setting col = input
-    row = letters.index(text[2]) # setting row = input
+    # If its bottom right, it will move the placement grid acordingly
+    col = letters.index(text[1]) - down_left * (hand[card_index].grid_x - 1) # setting col = input
+    row = letters.index(text[2]) - down_left * (hand[card_index].grid_y - 1) # setting row = input
+    board.place_card(hand[card_index], row, col) # Places the grid on the board
+    hand[card_index].gen_grid() # Regenerates the grid you just used
     return card_index, row, col  # returning to the function place_card
 
 if __name__ == "__main__":
@@ -238,10 +242,10 @@ if __name__ == "__main__":
     board: Board = Board()
     hand: list[Grid] = [grid_1, grid_2, grid_3, grid_4, grid_5]
     board.gen_grid(True)
-    board.print_grid()
-    board.flip_spot(1,1)
-    board.print_grid()
-    print(board.total_true())
     for n in hand:
         n.gen_grid()
-    print_hand(hand)
+    while not board.is_solved():
+        board.print_grid()
+        print_hand(hand)
+        print(input_move(input(), 5))
+    board.print_grid()
