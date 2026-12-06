@@ -40,6 +40,11 @@ class Grid:
     def print_grid(self, is_title: bool = False) -> None:
         """
         Prints this grid out with 1 2 3, and A B C, cordinets
+
+        Parameters
+        ----------
+        is_title : bool
+            ensures the title prints within bounds.
         """
         letters: list[str] = ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M",
                               "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z"]
@@ -67,8 +72,8 @@ class Grid:
 
         Parameters
         ----------
-        is_board : bool, optional
-            If it is the main board it will be a 10x10, by default False
+        grid_type : int, optional
+            0 for a card, 1 for the board, and 2 gfor title screen.
 
         size_board : int, optional
             the x and y size of the main board, by default 10
@@ -105,7 +110,7 @@ class Grid:
                                             total_true) / (grid_area - total_false - total_true)))
                 else:
                     self.grid[i].append(random.random() < float((grid_area /
-                                                                 (2 * (board.total_true() / 
+                                                                 (2 * (board.total_true() /
                                                         ((board.grid_x * board.grid_y) / 2))) -
                                             total_true) / (grid_area - total_false - total_true)))
                 if self.grid[i][e] is True:
@@ -141,20 +146,6 @@ class Board(Grid):
                     total += 1
         return total
 
-    def flip_spot(self, row: int, column: int) -> None:
-        """
-        Flips a spot within the grid
-
-        Parameters
-        ----------
-        row : int
-            y position in the grid
-        column : int
-            x position in the grid
-        """
-        # Flips a spot by minus one to a bool (0 - 1 = -1 = true) (1 - 1 = 0 = false)
-        self.grid[column][row] = bool(self.grid[column][row] - 1)
-
     def place_card(self, card: Grid, row: int, col: int) -> bool:
         """
         Method to flip main grids logic if cards index in bounds.
@@ -171,13 +162,8 @@ class Board(Grid):
         Returns
         -------
         bool
-            Returns false if you can't put the card in that location.
-            Returns true if you can put the card in that location.
+            Always returns true
         """
-        # compares the main grid and card to ensure valid placement.
-        # if row + card.grid_y > self.grid_y or col + card.grid_x > self.grid_x:
-        #     return False
-        # Loop that checks each col/row and updates logic.
         for card_row, line in enumerate(card.grid):
             for card_col, cell in enumerate(line): # Inner for loop.
                 if cell:
@@ -209,7 +195,7 @@ def print_hand(grids: list[Grid]) -> None:
 
     Parameters
     ----------
-    hand : list[Grid]
+    grids : list[Grid]
         The 5 grids that you have in your hand
     """
     letters: list[str] = ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M",
@@ -238,7 +224,7 @@ def print_hand(grids: list[Grid]) -> None:
 def input_move(text: str, hand_size: int) -> tuple[int, int, int] | str:
     """
     A simple player input function that has input of "3ee" so you can put
-    the cards into a specifc spot on the grid. Use with place_card.
+    the cards into a specific spot on the grid.
     index [0] is the card number
     index [1] is the col letter
     index [2] is the row letter
@@ -252,25 +238,25 @@ def input_move(text: str, hand_size: int) -> tuple[int, int, int] | str:
 
     Returns
     -------
-    tuple[int, int, int] | None
-        Returns the values that will be put into place_card function.
+    tuple[int, int, int] | str
+        Returns a tuple of the cards index, row, col, and error str.
     """
     down_left: bool = False
     text = text.strip().lower() # trims up player input to handle correctly.
     letters = "abcdefghijklmnopqrstuvwxyz" # all the silly little letters
     if text == "":
-        return "Type somthing"
+        return "Type something"
     if text[0] == "-": # If it starts with a "-" it will be from the bottom right
         text = text[1::]
         down_left = True
     if len(text) != 3: # checking to make sure its proper input
-        return "The text has to be 3 charicters"
+        return "The text has to be 3 characters"
     if not text[0].isdigit(): # checking to make sure the first index is a dig
-        return "The first entery needs to be a number"
+        return "The first entry needs to be a number"
 
     card_index = int(text[0]) - 1 # converts text to a int at that index - 1
     if card_index < 0 or card_index >= hand_size: # checks if outside of bounds
-        return "The number mus be within 5 and 1"
+        return "The number must be within 5 and 1"
     if text[1] not in letters or text[2] not in letters: # checks if the col/rows are valid
         return "The X and Y must be letters"
     # If its bottom right, it will move the placement grid acordingly
@@ -298,8 +284,8 @@ def title() -> int:
     title_screen.gen_grid(2)
     title_screen.print_grid(True)
     print("""
-This is a game about flipping a grid, more presicly about turing the board all
-green. You do this by using another smaller grid to place it upon the board to 
+This is a game about flipping a grid, more precisely about turning the board all
+green. You do this by using another smaller grid to place it upon the board to
 flip it. Where ever there is green on your smaller grid, it will swap it on the
 bigger one. So if you put a \x1b[5;30;42m X \x1b[0m on a """ +
 """\x1b[5;30;41m O \x1b[0m, it will then turn \x1b[5;30;42m X \x1b[0m, where if you
@@ -313,22 +299,28 @@ you want to put it. For example, the bottom right of the "L" in the title is at
 position I, M. So if you wanted to put your second grid there you would type:
 2im. You can also choose to place your grid slightly off the main board for just
 some overlap. Along with that you can place your grid from the bottom right
-instend, by just putting a "-" at the start of it. IE: -2im. You can use letters
+instead, by just putting a "-" at the start of it. IE: -2im. You can use letters
 higher than the ones on the board with this.
 
-Now when your ready just press enter and you'll be delt five grids and you'll
-just have to make do, so good luck!\n
+Now when you are ready just press enter for the default board size. You'll be
+dealt five grids and you'll just have to make do, so good luck!\n
 """)
     size_num = 0
     while size_num == 0:
         size_word = input("How big do you want the grid to be? (Default is 10x10)\n>")
-        if size_word.isdigit() is True: # Checks if its an int
-            if int(size_word) < 27: # Checks if it can fit in the alphabet
-                size_num = int(size_word)
-            else:
-                print("\nNumber to large\n")
+        if size_word == "":
+            size_num = 10
         else:
-            print("\nNot valid number\n")
+            if size_word.isdigit() is True and int(size_word) != 0: # Checks if its an int
+                if int(size_word) == 1:
+                    print("\nBoard must be bigger than 1x1\n")
+                    continue
+                if int(size_word) < 27: # Checks if it can fit in the alphabet
+                    size_num = int(size_word)
+                else:
+                    print("\nNumber too large\n")
+            else:
+                print("\nNot valid number\n")
     return size_num
 
 def main():
@@ -348,12 +340,12 @@ def main():
         # Uses an input method to either get positions, or an error message
         position_or_error: tuple[int, int, int] | str = input_move(input("Type: 1. Grid |" +
                                                         "2. X position | 3. Y position:\n>"), 5)
-        if position_or_error[0] != "T": # Checks if variable is error message
+        if not isinstance(position_or_error, str): # if its not a str then the move is valid check
             total_used += 1
             print("\n\n")
             error_mes = ""
         else:
-            error_mes = position_or_error # Error because it thinks it can go bad (it can't)
+            error_mes = position_or_error
     board.print_grid() # Prints main board all filled out
     if board.total_true(): # If its filled with green
         print("YOU WIN!\n")
@@ -363,4 +355,9 @@ def main():
         print(f"And I guess you did it with only {total_used} grids...")
 
 if __name__ == "__main__":
-    main()
+    while True: # a loop so the game can be replayed
+        main()
+        prompt: str = input("Play again? (y/n)")
+        cleaned_prompt = prompt.strip().lower()
+        if cleaned_prompt != 'y':
+            break
